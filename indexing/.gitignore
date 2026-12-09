@@ -1,4 +1,4 @@
-*.csv
+# *.csv
 **/aws_workflows
 *.log
-*.s5cmd
+# *.s5cmd

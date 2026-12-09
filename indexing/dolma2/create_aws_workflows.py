@@ -10,6 +10,7 @@ parser.add_argument("--dolci", action="store_true", help="Generate Dolci indexin
 parser.add_argument("--output-dir", type=str, default="aws_workflows")
 parser.add_argument("--branch", type=str, default="dolma2")
 parser.add_argument("--indexing-folder", type=str, default="dolma2", help="Sets the folder to use inside the indexing folder")
+parser.add_argument("--starting-shard", type=int, default=0, help="Set this if you want to index starting at a certain shard. For instance, if indexing failed at shard 5, set this to 6 to index after that failure.")
 args = parser.parse_args()
 
 num_shards = args.num_shards
@@ -19,6 +20,7 @@ remote_dir = args.remote_dir
 s5cmd_files_dir = args.s5cmd_files_dir
 branch = args.branch
 indexing_folder = args.indexing_folder
+starting_shard = args.starting_shard
 os.makedirs(output_dir, exist_ok=True)
 
 dirname = os.path.dirname(__file__)
@@ -43,7 +45,7 @@ else:
             content = f.read()
         content=content.replace("[[NUM_SHARDS]]", str(num_shards))
         content = content.replace("[[NUM_NODES]]", str(num_nodes))
-        content = content.replace("[[RANK]]", str(rank))
+        content = content.replace("[[RANK]]", str(rank + starting_shard))
         content = content.replace("[[REMOTE_DIR]]", remote_dir)
         content = content.replace("[[S5CMD_FILES_DIR]]", s5cmd_files_dir)
         content = content.replace("[[BRANCH]]", branch)

@@ -9,6 +9,7 @@ from infini_gram.models import (
 )
 from pydantic import BaseModel, Field
 
+from ..processor_config import tokenizer_config
 from .camel_case_model import ApiRequest, CamelCaseModel
 
 
@@ -24,7 +25,7 @@ class CountCnfRequest(ApiRequest, frozen=True):
 
 class NtdRequest(ApiRequest, frozen=True):
     query: str | list[int]
-    max_support: int | None = Field(None, ge=1)
+    max_support: int | None = Field(None, ge=1, le=tokenizer_config.max_support)
 
 
 class GetDocumentByRankRequest(BaseModel):

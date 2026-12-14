@@ -1,6 +1,8 @@
 import asyncio
-from typing import Any, cast
+from typing import Any, Callable
 
+from infini_gram_processor.models.models import NtdResponse
+from infini_gram_processor.processor import InfiniGramProcessor
 from infinigram_api_shared.saq.queue_constants import TASK_NAME_KEY, TASK_TAG_KEY
 from opentelemetry import trace
 from opentelemetry.semconv._incubating.attributes.messaging_attributes import (
@@ -97,7 +99,8 @@ async def count_cnf_job(
 async def _ntd_job(
     ctx: AttributionWorkerContext,
     *,
-    method: str,
+    name: str,
+    method: Callable[[InfiniGramProcessor, str | list[int], int | None], NtdResponse],
     query: str | list[int],
     max_support: int | None,
     otel_context: dict[str, Any],
@@ -105,12 +108,12 @@ async def _ntd_job(
     extracted_context = TraceContextTextMapPropagator().extract(otel_context)
 
     with tracer.start_as_current_span(
-        name=f"attribution-worker/{method}",
+        name=f"attribution-worker/{name}",
         kind=SpanKind.CLIENT,
         context=extracted_context,
         attributes={
             MESSAGING_SYSTEM: "saq",
-            TASK_NAME_KEY: method,
+            TASK_NAME_KEY: name,
             TASK_TAG_KEY: "apply_async",
         },
     ) as otel_span:
@@ -124,11 +127,9 @@ async def _ntd_job(
 
         infini_gram_index = ctx["infini_gram_processor"]
 
-        result = await asyncio.to_thread(
-            getattr(infini_gram_index, method), query=query, max_support=max_support
-        )
+        result = await asyncio.to_thread(method, infini_gram_index, query, max_support)
 
-        return cast(str, result.model_dump_json())
+        return result.model_dump_json()
 
 
 async def ntd_job(
@@ -141,7 +142,8 @@ async def ntd_job(
 ) -> str:
     return await _ntd_job(
         ctx,
-        method="ntd",
+        name="ntd",
+        method=InfiniGramProcessor.ntd,
         query=query,
         max_support=max_support,
         otel_context=otel_context,
@@ -158,7 +160,8 @@ async def infgram_ntd_job(
 ) -> str:
     return await _ntd_job(
         ctx,
-        method="infgram_ntd",
+        name="infgram_ntd",
+        method=InfiniGramProcessor.infgram_ntd,
         query=query,
         max_support=max_support,
         otel_context=otel_context,

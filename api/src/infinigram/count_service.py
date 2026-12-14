@@ -22,16 +22,14 @@ from src.attribution.attribution_service import AttributionTimeoutError
 from src.queue_service import abort_job, publish_job
 
 tracer = trace.get_tracer(__name__)
+logger = logging.getLogger("uvicorn.error")
 
 
 def _job_key(prefix: str, index: AvailableInfiniGramIndexId, request: BaseModel) -> str:
-    # Requests can hold lists (token-id queries), which are unhashable, so key
-    # jobs on a digest of the request's JSON instead of __hash__.
+    # Key on a digest of the request's JSON rather than hash(request): token-id
+    # queries hold lists, which are unhashable, and str hashes differ per process.
     digest = hashlib.sha256(request.model_dump_json().encode()).hexdigest()
     return f"{prefix}_{index.value}_{digest}"
-
-
-logger = logging.getLogger("uvicorn.error")
 
 
 class CountService:

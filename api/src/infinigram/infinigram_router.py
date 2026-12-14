@@ -5,6 +5,9 @@ from infini_gram_processor.models.models import (
     CountCnfResponse,
     CountRequest,
     CountResponse,
+    InfGramNtdResponse,
+    NtdRequest,
+    NtdResponse,
 )
 
 from src.infinigram.count_service import CountServiceDependency
@@ -47,3 +50,33 @@ async def count_cnf(
     """
 
     return await count_service.count_cnf(index, body)
+
+
+@infinigram_router.post("/{index}/ntd")
+async def ntd(
+    index: AvailableInfiniGramIndexId,
+    body: NtdRequest,
+    count_service: CountServiceDependency,
+) -> NtdResponse:
+    """
+    Returns the next-token distribution after the query: for each token that follows the query in the corpus, its count and probability. The query can be a string or a list of token ids. If more than max_support occurrences of the query exist, they are subsampled and approx is true.
+
+    For more info, see the infini-gram package docs: https://infini-gram.readthedocs.io/en/latest/pkg.html#compute-the-next-token-distribution-of-an-n-1-gram
+    """
+
+    return await count_service.ntd(index, body)
+
+
+@infinigram_router.post("/{index}/infgram_ntd")
+async def infgram_ntd(
+    index: AvailableInfiniGramIndexId,
+    body: NtdRequest,
+    count_service: CountServiceDependency,
+) -> InfGramNtdResponse:
+    """
+    Returns the next-token distribution after the longest suffix of the query that appears in the corpus (the infini-gram distribution). suffix_len is the number of tokens of that suffix.
+
+    For more info, see the infini-gram package docs: https://infini-gram.readthedocs.io/en/latest/pkg.html#compute-the-infini-gram-next-token-distribution
+    """
+
+    return await count_service.infgram_ntd(index, body)

@@ -22,6 +22,11 @@ class CountCnfRequest(ApiRequest, frozen=True):
     max_diff_tokens: int | None = Field(None, ge=1)
 
 
+class NtdRequest(ApiRequest, frozen=True):
+    query: str | list[int]
+    max_support: int | None = Field(None, ge=1)
+
+
 class GetDocumentByRankRequest(BaseModel):
     shard: int
     rank: int
@@ -66,6 +71,24 @@ class CountCnfResponse(BaseInfiniGramResponse):
     approx: bool
     token_ids: list[list[list[int]]]
     tokens: list[list[list[str] | str]]
+
+
+class NtdTokenResult(CamelCaseModel):
+    token: str
+    cont_cnt: int
+    prob: float
+
+
+class NtdResponse(BaseInfiniGramResponse):
+    prompt_cnt: int
+    result_by_token_id: dict[int, NtdTokenResult]
+    approx: bool
+    token_ids: list[int]
+    tokens: list[str] | str
+
+
+class InfGramNtdResponse(NtdResponse):
+    suffix_len: int
 
 
 class Document(CamelCaseModel):

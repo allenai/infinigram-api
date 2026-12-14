@@ -1,5 +1,5 @@
 import asyncio
-from typing import Any
+from typing import Any, cast
 
 from infinigram_api_shared.saq.queue_constants import TASK_NAME_KEY, TASK_TAG_KEY
 from opentelemetry import trace
@@ -23,7 +23,7 @@ async def count_job(
     ctx: AttributionWorkerContext,
     *,
     index: str,
-    query: str,
+    query: str | list[int],
     otel_context: dict[str, Any],
 ) -> str:
     extracted_context = TraceContextTextMapPropagator().extract(otel_context)
@@ -92,3 +92,74 @@ async def count_cnf_job(
         )
 
         return count_result.model_dump_json()
+
+
+async def _ntd_job(
+    ctx: AttributionWorkerContext,
+    *,
+    method: str,
+    query: str | list[int],
+    max_support: int | None,
+    otel_context: dict[str, Any],
+) -> str:
+    extracted_context = TraceContextTextMapPropagator().extract(otel_context)
+
+    with tracer.start_as_current_span(
+        name=f"attribution-worker/{method}",
+        kind=SpanKind.CLIENT,
+        context=extracted_context,
+        attributes={
+            MESSAGING_SYSTEM: "saq",
+            TASK_NAME_KEY: method,
+            TASK_TAG_KEY: "apply_async",
+        },
+    ) as otel_span:
+        job = ctx.get("job")
+        if job is not None:
+            otel_span.set_attribute(MESSAGING_MESSAGE_ID, job.key)
+
+        worker = ctx.get("worker")
+        if worker is not None:
+            otel_span.set_attribute(MESSAGING_CLIENT_ID, worker.id)
+
+        infini_gram_index = ctx["infini_gram_processor"]
+
+        result = await asyncio.to_thread(
+            getattr(infini_gram_index, method), query=query, max_support=max_support
+        )
+
+        return cast(str, result.model_dump_json())
+
+
+async def ntd_job(
+    ctx: AttributionWorkerContext,
+    *,
+    index: str,
+    query: str | list[int],
+    max_support: int | None = None,
+    otel_context: dict[str, Any],
+) -> str:
+    return await _ntd_job(
+        ctx,
+        method="ntd",
+        query=query,
+        max_support=max_support,
+        otel_context=otel_context,
+    )
+
+
+async def infgram_ntd_job(
+    ctx: AttributionWorkerContext,
+    *,
+    index: str,
+    query: str | list[int],
+    max_support: int | None = None,
+    otel_context: dict[str, Any],
+) -> str:
+    return await _ntd_job(
+        ctx,
+        method="infgram_ntd",
+        query=query,
+        max_support=max_support,
+        otel_context=otel_context,
+    )

@@ -9,6 +9,8 @@ class Jobs(StrEnum):
     ATTRIBUTE = "attribute"
     COUNT = "count"
     COUNT_CNF = "count_cnf"
+    NTD = "ntd"
+    INFGRAM_NTD = "infgram_ntd"
 
 
 def get_attribute_job_name_for_index(index_id: AvailableInfiniGramIndexId) -> str:

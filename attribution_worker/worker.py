@@ -13,7 +13,12 @@ from saq import Queue
 from saq.types import Function, SettingsDict
 
 from attribution_worker.attribution_worker_context import AttributionWorkerContext
-from attribution_worker.count_handler import count_cnf_job, count_job
+from attribution_worker.count_handler import (
+    count_cnf_job,
+    count_job,
+    infgram_ntd_job,
+    ntd_job,
+)
 
 from .attribution_handler import attribution_job
 from .config import get_config
@@ -62,6 +67,8 @@ settings = SettingsDict(
         ),
         (Jobs.COUNT, cast(Function[AttributionWorkerContext], count_job)),
         (Jobs.COUNT_CNF, cast(Function[AttributionWorkerContext], count_cnf_job)),
+        (Jobs.NTD, cast(Function[AttributionWorkerContext], ntd_job)),
+        (Jobs.INFGRAM_NTD, cast(Function[AttributionWorkerContext], infgram_ntd_job)),
     ],
     startup=startup,
     concurrency=1,

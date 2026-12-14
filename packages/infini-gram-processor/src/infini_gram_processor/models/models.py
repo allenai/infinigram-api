@@ -9,6 +9,7 @@ from infini_gram.models import (
 )
 from pydantic import BaseModel, Field
 
+from ..processor_config import tokenizer_config
 from .camel_case_model import ApiRequest, CamelCaseModel
 
 
@@ -18,8 +19,18 @@ class CountRequest(ApiRequest, frozen=True):
 
 class CountCnfRequest(ApiRequest, frozen=True):
     query: str | list[list[list[int]]]
+    """A string or multiple strings connected with AND/OR operators in CNF format"""
+
     max_clause_freq: int | None = Field(None, ge=1)
     max_diff_tokens: int | None = Field(None, ge=1)
+
+
+class NtdRequest(ApiRequest, frozen=True):
+    query: str | list[int]
+    """Either a string or a list of token ids"""
+
+    max_support: int | None = Field(None, ge=1, le=tokenizer_config.max_support)
+    """If more than max_support occurrences of the query exist, they are subsampled and approx is true"""
 
 
 class GetDocumentByRankRequest(BaseModel):
@@ -66,6 +77,24 @@ class CountCnfResponse(BaseInfiniGramResponse):
     approx: bool
     token_ids: list[list[list[int]]]
     tokens: list[list[list[str] | str]]
+
+
+class NtdTokenResult(CamelCaseModel):
+    token: str
+    cont_cnt: int
+    prob: float
+
+
+class NtdResponse(BaseInfiniGramResponse):
+    prompt_cnt: int
+    result_by_token_id: dict[int, NtdTokenResult]
+    approx: bool
+    token_ids: list[int]
+    tokens: list[str] | str
+
+
+class InfGramNtdResponse(NtdResponse):
+    suffix_len: int
 
 
 class Document(CamelCaseModel):

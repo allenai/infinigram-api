@@ -3,6 +3,7 @@ import logging
 import re
 from pathlib import Path
 from typing import (
+    Any,
     Iterable,
     Sequence,
     cast,
@@ -20,7 +21,13 @@ from transformers.tokenization_utils_base import (
     TextInput,
 )
 
-from infini_gram_processor.models.models import CountCnfResponse, CountResponse
+from infini_gram_processor.models.models import (
+    CountCnfResponse,
+    CountResponse,
+    InfGramNtdResponse,
+    NtdResponse,
+    NtdTokenResult,
+)
 
 from .index_mappings import AvailableInfiniGramIndexId, index_mappings
 from .infini_gram_engine_exception import InfiniGramEngineException
@@ -238,6 +245,67 @@ class InfiniGramProcessor:
 
         return CountResponse(
             index=self.index, token_ids=query_ids, tokens=tokens, **count_result
+        )
+
+    def _validate_ntd_query(
+        self, query: str | list[int], max_support: int | None
+    ) -> tuple[list[int], list[str] | str]:
+        query_ids, tokens = self.validate_and_tokenize_query(query)
+        if len(query_ids) > tokenizer_config.max_query_tokens:
+            raise InfiniGramEngineException(
+                detail=f"Please limit your input to <= {tokenizer_config.max_query_tokens} tokens!"
+            )
+        return query_ids, tokens
+
+    def _dist_tokens(
+        self, result_by_token_id: dict[int, Any]
+    ) -> dict[int, NtdTokenResult]:
+        ids = list(result_by_token_id)
+        names = self.tokenizer.hf_tokenizer.convert_ids_to_tokens(ids)
+        return {
+            token_id: NtdTokenResult(
+                token=name,
+                cont_cnt=result_by_token_id[token_id]["cont_cnt"],
+                prob=result_by_token_id[token_id]["prob"],
+            )
+            for token_id, name in zip(ids, names)
+        }
+
+    @tracer.start_as_current_span("infini_gram_processor/ntd")
+    def ntd(
+        self, query: str | list[int], max_support: int | None = None
+    ) -> NtdResponse:
+        query_ids, tokens = self._validate_ntd_query(query, max_support)
+        result = self.__handle_error(
+            self.infini_gram_engine.ntd(prompt_ids=query_ids, max_support=max_support)
+        )
+        return NtdResponse(
+            index=self.index,
+            prompt_cnt=result["prompt_cnt"],
+            result_by_token_id=self._dist_tokens(result["result_by_token_id"]),
+            approx=result["approx"],
+            token_ids=query_ids,
+            tokens=tokens,
+        )
+
+    @tracer.start_as_current_span("infini_gram_processor/infgram_ntd")
+    def infgram_ntd(
+        self, query: str | list[int], max_support: int | None = None
+    ) -> InfGramNtdResponse:
+        query_ids, tokens = self._validate_ntd_query(query, max_support)
+        result = self.__handle_error(
+            self.infini_gram_engine.infgram_ntd(
+                prompt_ids=query_ids, max_support=max_support
+            )
+        )
+        return InfGramNtdResponse(
+            index=self.index,
+            prompt_cnt=result["prompt_cnt"],
+            result_by_token_id=self._dist_tokens(result["result_by_token_id"]),
+            approx=result["approx"],
+            suffix_len=result["suffix_len"],
+            token_ids=query_ids,
+            tokens=tokens,
         )
 
     @tracer.start_as_current_span("infini_gram_processor/count_cnf")

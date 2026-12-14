@@ -250,12 +250,6 @@ class InfiniGramProcessor:
     def _validate_ntd_query(
         self, query: str | list[int], max_support: int | None
     ) -> tuple[list[int], list[str] | str]:
-        if max_support is not None and not (
-            1 <= max_support <= tokenizer_config.max_support
-        ):
-            raise InfiniGramEngineException(
-                detail=f"max_support must be an integer in [1, {tokenizer_config.max_support}]!"
-            )
         query_ids, tokens = self.validate_and_tokenize_query(query)
         if len(query_ids) > tokenizer_config.max_query_tokens:
             raise InfiniGramEngineException(

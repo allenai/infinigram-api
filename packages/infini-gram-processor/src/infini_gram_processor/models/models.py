@@ -19,13 +19,18 @@ class CountRequest(ApiRequest, frozen=True):
 
 class CountCnfRequest(ApiRequest, frozen=True):
     query: str | list[list[list[int]]]
+    """A string or multiple strings connected with AND/OR operators in CNF format"""
+
     max_clause_freq: int | None = Field(None, ge=1)
     max_diff_tokens: int | None = Field(None, ge=1)
 
 
 class NtdRequest(ApiRequest, frozen=True):
     query: str | list[int]
+    """Either a string or a list of token ids"""
+
     max_support: int | None = Field(None, ge=1, le=tokenizer_config.max_support)
+    """If more than max_support occurrences of the query exist, they are subsampled and approx is true"""
 
 
 class GetDocumentByRankRequest(BaseModel):
